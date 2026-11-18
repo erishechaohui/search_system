@@ -53,3 +53,11 @@ accept search queries, and return ranked results.
 | TP04 | Handle an empty string | Passed |
 | TP05 | Handle punctuation-only input | Passed |
 | TP06 | Preserve letters and digits | Passed |
+
+## File Reading Tests
+
+| Test ID | File | Expected total terms | Expected unique terms | Result |
+|---|---|---|---|---|
+| FR01 | doc01.txt | 5 | 4 | Passed |
+| FR02 | doc02.txt | 6 | 5 | Passed |
+| FR03 | doc03.txt | 4 | 4 | Passed |
