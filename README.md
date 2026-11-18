@@ -35,3 +35,21 @@ accept search queries, and return ranked results.
 - [ ] Compare linear scanning and inverted-index search under consistent conditions.
 - [ ] Save actual measurements and discuss the results and limitations.
 - [ ] Evaluate the final system using the prescribed datasets and final benchmark.
+
+## Completed Setup
+
+- [x] Create the project folder.
+- [x] Create and activate the virtual environment.
+- [x] Select the project interpreter in VS Code.
+- [x] Run main.py and verify the Python interpreter path.
+
+## Text Processing Tests
+
+| Test ID | Purpose | Result |
+|---|---|---|
+| TP01 | Handle mixed case, punctuation, and hyphens | Passed |
+| TP02 | Preserve repeated terms | Passed |
+| TP03 | Handle spaces, tabs, and newlines | Passed |
+| TP04 | Handle an empty string | Passed |
+| TP05 | Handle punctuation-only input | Passed |
+| TP06 | Preserve letters and digits | Passed |
