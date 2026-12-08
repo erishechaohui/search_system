@@ -73,12 +73,6 @@ else:
         frequency = count_term_frequency(terms)
         document_frequencies[document_name] = frequency
 
-        print("Document:", document_name)
-        print("Terms:", terms)
-        print("Total terms:", len(terms))
-        print("Unique terms:", len(set(terms)))
-        print("Term frequency:", frequency)
-        print()
 
     build_started = perf_counter()
     index = build_inverted_index(document_frequencies)
@@ -100,7 +94,13 @@ else:
 
         if query.strip().lower() == ":benchmark":
             if documents:
-                query_path = project_dir / "data" / "benchmark_queries.txt"
+                query_file = input(
+                    "Query file (press Enter for data/benchmark_queries.txt):"
+                ).strip()
+                if query_file:
+                    query_path = project_dir / Path(query_file).expanduser()
+                else:
+                    query_path = project_dir / "data" / "benchmark_queries.txt"
                 run_benchmark(documents, index, query_path)
             else:
                 print("Load at least one document before running the benchmark.")

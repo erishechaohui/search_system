@@ -40,7 +40,7 @@ def run_benchmark(documents, index, query_path):
             print("Benchmark stopped. Rankings differ for:", query_terms)
             return
 
-    repeats = 20
+    repeats = 3
     index_ms = average_query_ms(score_documents, index, prepared_queries, repeats)
     scan_ms = average_query_ms(
         score_documents_by_scan, documents, prepared_queries, repeats

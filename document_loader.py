@@ -16,9 +16,10 @@ def load_document(folder):
     documents = {}
     read_error = {}
 
-    for document_path in sorted(folder.iterdir()):
-        if not document_path.is_file():
+    for document_path in sorted(folder.rglob("*")):
+        if not document_path.is_file() or document_path.name.startswith("."):
             continue
+        document_id = document_path.relative_to(folder).as_posix()
 
         suffix = document_path.suffix.lower()
         is_txt = suffix == ".txt"
@@ -26,7 +27,7 @@ def load_document(folder):
         is_html = suffix in {".html", ".htm"}
 
         if not (is_txt or is_numbered_text or is_html):
-            read_error[document_path.name] = "Unsupported file type"
+            read_error[document_id] = "Unsupported file type"
             continue
 
         try:
@@ -37,8 +38,8 @@ def load_document(folder):
             else:
                 text = document_path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as error:
-            read_error[document_path.name] = str(error)
+            read_error[document_id] = str(error)
         else:
-            documents[document_path.name] = text
+            documents[document_id] = text
 
     return documents, read_error

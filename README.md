@@ -61,3 +61,24 @@ accept search queries, and return ranked results.
 | FR01 | doc01.txt | 5 | 4 | Passed |
 | FR02 | doc02.txt | 6 | 5 | Passed |
 | FR03 | doc03.txt | 4 | 4 | Passed |
+
+## 20 Newsgroups Performance Experiment
+
+- Dataset: Instructor-provided 20 Newsgroups corpus.
+- Queries: `data/newsgroups_queries.txt` (5 queries, 3 repeats each).
+- Correctness: Both methods returned identical rankings for all five queries.
+- Mean indexed-query time: 0.689 ms.
+- Mean linear-scan query time: 1800.499 ms.
+- Timing scope: Scoring and ranking with prepared query terms. Document
+  loading and index construction were outside the query timing.
+- Index construction from prepared term frequencies:856.653ms
+
+## Cranfield Retrieval Quality Evaluation
+
+- Dataset: Cranfield, 1,400 documents and 225 queries.
+- Relevance rule: Grades 1–4 were treated as relevant.
+- Mean Precision@5: 0.1689.
+- Mean Recall@10: 0.2123.
+- Mean Reciprocal Rank: 0.3624.
+- To reproduce: Run `.venv/bin/python evaluate_cranfield.py` after
+  preparing the document files with `prepare_cranfield.py`.
