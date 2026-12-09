@@ -1,0 +1,57 @@
+import unittest
+
+from inverted_index import build_inverted_index
+from search import (
+    build_idf_weights,
+    rank_documents,
+    score_documents,
+    score_documents_by_scan,
+)
+from text_processing import count_collection_term_frequencies, tokenize
+
+
+class SearchTests(unittest.TestCase):
+    def setUp(self):
+        self.documents = {
+            "c.txt": "Wind energy",
+            "a.txt": "Solar energy energy",
+            "b.txt": "Solar power",
+        }
+        term_frequencies = count_collection_term_frequencies(self.documents)
+        self.index = build_inverted_index(term_frequencies)
+
+    def test_tokenize_removes_stop_words_and_punctuation(self):
+        terms = tokenize("THE Solar-energy, is here!")
+        self.assertEqual(terms, ["solar", "energy", "here"])
+
+    def test_index_stores_document_term_frequencies(self):
+        self.assertEqual(self.index["energy"], {"c.txt": 1, "a.txt": 2})
+
+    def test_multi_term_search_ranks_scores_and_ties(self):
+        query_terms = tokenize("solar energy energy")
+        ranked = rank_documents(score_documents(self.index, query_terms))
+        self.assertEqual(ranked, [("a.txt", 3), ("b.txt", 1), ("c.txt", 1)])
+
+    def test_unknown_term_returns_no_results(self):
+        scores = score_documents(self.index, tokenize("quantumbanana"))
+        self.assertEqual(scores, {})
+
+    def test_indexed_scores_match_linear_scan(self):
+        query_terms = tokenize("solar energy")
+        indexed_scores = score_documents(self.index, query_terms)
+        scanned_scores = score_documents_by_scan(self.documents, query_terms)
+        self.assertEqual(indexed_scores, scanned_scores)
+
+    def test_idf_gives_more_weight_to_rarer_terms(self):
+        weights = build_idf_weights(self.index, len(self.documents))
+
+        self.assertGreater(weights["power"], weights["energy"])
+        self.assertAlmostEqual(weights["power"], 1.693, places=3)
+
+    def test_tfidf_scores_ignore_repeated_query_terms(self):
+        weights = {"solar": 2.0, "energy": 1.5}
+        query_terms = ["solar", "energy", "energy"]
+
+        scores = score_documents(self.index, query_terms, weights)
+
+        self.assertEqual(scores, {"a.txt": 5.0, "b.txt": 2.0, "c.txt": 1.5})

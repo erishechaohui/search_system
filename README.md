@@ -1,84 +1,105 @@
 # Document Search System
 
-## Project Goal
+A Python command-line search system that builds an inverted index and ranks
+English documents using term frequency (TF) or TF-IDF. It uses the Python
+standard library and was tested with Python 3.9.6.
 
-Build a document search system using Python and the Python Standard Library.
-The system will load English text documents, build an inverted index,
-accept search queries, and return ranked results.
+## Quick Start
 
-## Development Environment
+From the project directory, run `python3 main.py`. If you created a virtual
+environment at `.venv` on macOS, you can use `./.venv/bin/python main.py`.
 
-- Editor: Visual Studio Code
-- Python version: 3.9.6
-- Virtual environment: .venv
+Press Enter at the folder prompt to use `data/sample`, or enter the path to
+another document folder. The loader searches subfolders and uses relative
+paths as document IDs. It supports UTF-8 `.txt`, `.html`, and `.htm` files.
+It also accepts numeric filenames without extensions, as used in
+20 Newsgroups, and falls back to Latin-1 for those files when UTF-8 decoding
+fails.
 
-## Functional Acceptance Checklist
+With the three sample files included in the repository, search for
+`solar energy` and request two results. In TF mode, `doc001.txt` scores 3
+and `doc002.txt` scores 1.
 
-- [ ] Load multiple .txt files from a selected folder and uniquely identify each document.
-- [ ] Apply consistent case, punctuation, and whitespace processing to documents and queries.
-- [ ] Report document count, total terms, unique terms, and average document length.
-- [ ] Build an inverted index containing document IDs and term frequencies.
-- [ ] Search the index without rereading every original document for each query.
-- [ ] Support single-term and multi-term queries, matching at least one query term.
-- [ ] Calculate scores using a documented formula and sort results by descending score.
-- [ ] Apply a consistent ordering rule when scores are equal.
-- [ ] Support configurable top-K results and display match count and query time.
-- [ ] Allow users to view the original text of a retrieved document.
-- [ ] Export search results or statistics to a text or CSV file.
-- [ ] Handle invalid paths, empty or unreadable files, empty queries, and invalid user input.
-- [ ] Clearly indicate when no documents match a query.
+| Command | Action |
+|---|---|
+| `:help` | Show available commands |
+| `:stats` | Show collection statistics |
+| `:open <document ID>` | View the loaded text of a document |
+| `:rank` | Show the current ranking mode |
+| `:rank tf` / `:rank tf-idf` | Select the ranking method |
+| `:save` | Export the latest complete ranking to `search_results.csv` |
+| `:benchmark` | Compare indexed and linear search using TF |
+| `:quit` | Exit the program |
 
-## Testing and Evaluation Checklist
+## Search and Ranking
 
-- [ ] Check term frequencies, index entries, and rankings using small, manually calculated examples.
-- [ ] Test normal inputs, boundary cases, and invalid inputs.
-- [ ] Compare linear scanning and inverted-index search under consistent conditions.
-- [ ] Save actual measurements and discuss the results and limitations.
-- [ ] Evaluate the final system using the prescribed datasets and final benchmark.
+The system lowercases documents and queries, splits them into sequences of
+ASCII letters and digits, and filters them using the same English stop-word
+set. The inverted index maps each term to document IDs and their term
+frequencies. A document matches when it contains at least one query term.
 
-## Completed Setup
+- **TF** sums the frequencies of the distinct query terms in each document.
+- **TF-IDF** multiplies each term frequency by
+  `ln((N + 1) / (df + 1)) + 1` before summing. `N` is the number of documents
+  and `df` is the number of documents containing the term.
 
-- [x] Create the project folder.
-- [x] Create and activate the virtual environment.
-- [x] Select the project interpreter in VS Code.
-- [x] Run main.py and verify the Python interpreter path.
+Results are sorted by descending score, with ties broken by ascending
+document ID. The selected top K limits the display. CSV export includes the
+full ranking and preserves any existing output file.
 
-## Text Processing Tests
+## Automated Tests
 
-| Test ID | Purpose | Result |
-|---|---|---|
-| TP01 | Handle mixed case, punctuation, and hyphens | Passed |
-| TP02 | Preserve repeated terms | Passed |
-| TP03 | Handle spaces, tabs, and newlines | Passed |
-| TP04 | Handle an empty string | Passed |
-| TP05 | Handle punctuation-only input | Passed |
-| TP06 | Preserve letters and digits | Passed |
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-## File Reading Tests
-
-| Test ID | File | Expected total terms | Expected unique terms | Result |
-|---|---|---|---|---|
-| FR01 | doc01.txt | 5 | 4 | Passed |
-| FR02 | doc02.txt | 6 | 5 | Passed |
-| FR03 | doc03.txt | 4 | 4 | Passed |
+The 11 tests cover normalization, index entries, scoring and ties, repeated
+query terms, queries with no matches, TF-IDF weighting, file loading, and CSV
+export.
 
 ## 20 Newsgroups Performance Experiment
 
-- Dataset: Instructor-provided 20 Newsgroups corpus.
-- Queries: `data/newsgroups_queries.txt` (5 queries, 3 repeats each).
-- Correctness: Both methods returned identical rankings for all five queries.
-- Mean indexed-query time: 0.689 ms.
-- Mean linear-scan query time: 1800.499 ms.
-- Timing scope: Scoring and ranking with prepared query terms. Document
-  loading and index construction were outside the query timing.
-- Index construction from prepared term frequencies:856.653ms
+Start `main.py` and enter the extracted `20_newsgroups` folder supplied by
+the instructor. Enter `:benchmark`, then `data/newsgroups_queries.txt`.
+
+The run loaded 19,997 documents and indexed 203,893 distinct terms. Each
+method ran five queries three times. Both methods returned identical rankings
+for all five queries.
+
+| Measurement | Time (ms) |
+|---|---:|
+| Document load | 2629.515 |
+| Index construction from prepared term frequencies | 900.954 |
+| Total preparation including loading, tokenization, counting, and indexing | 5393.036 |
+| Mean indexed query | 0.698 |
+| Mean linear-scan query | 1805.202 |
+
+Measurements were taken with Python 3.9.6 on an Apple M1 Pro. Query timings
+use prepared query terms and include scoring and ranking. The linear scan
+tokenizes the loaded document text for each query. The inverted index reuses
+term frequencies computed during preparation.
 
 ## Cranfield Retrieval Quality Evaluation
 
-- Dataset: Cranfield, 1,400 documents and 225 queries.
-- Relevance rule: Grades 1–4 were treated as relevant.
-- Mean Precision@5: 0.1689.
-- Mean Recall@10: 0.2123.
-- Mean Reciprocal Rank: 0.3624.
-- To reproduce: Run `.venv/bin/python evaluate_cranfield.py` after
-  preparing the document files with `prepare_cranfield.py`.
+Extract the Cranfield archive and place `cran.all.1400`, `cran.qry`, and
+`cranqrel` in `data/cranfield_raw/`. [University of Glasgow Cranfield collection](https://ir.dcs.gla.ac.uk/resources/test_collections/cran/)
+
+On the first run, prepare the documents and run the evaluation:
+
+```bash
+python3 prepare_cranfield.py
+python3 evaluate_cranfield.py
+```
+
+If `data/cranfield_docs/` has already been prepared, run the evaluation
+command directly.
+
+The experiment used 1,400 documents and 225 queries. Relevance grades 1–4
+were treated as relevant.
+
+| Ranking | Mean Precision@5 | Mean Recall@10 | MRR |
+|---|---:|---:|---:|
+| TF | 0.1689 | 0.2123 | 0.3624 |
+| TF-IDF | 0.2018 | 0.2639 | 0.4279 |
+
+TF-IDF improved all three measured retrieval metrics on Cranfield.

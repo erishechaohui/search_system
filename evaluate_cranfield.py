@@ -3,8 +3,8 @@ from pathlib import Path
 from document_loader import load_document
 from inverted_index import build_inverted_index
 from prepare_cranfield import parse_cranfield_documents
-from search import rank_documents, score_documents
-from text_processing import count_term_frequency, tokenize
+from search import build_idf_weights, rank_documents, score_documents
+from text_processing import count_collection_term_frequencies, tokenize
 
 
 def load_relevant_documents(qrels_path):
@@ -16,37 +16,19 @@ def load_relevant_documents(qrels_path):
 
         query_number, document_id, relevance = map(int, line.split())
         if 1 <= relevance <= 4:
-            relevant_documents.setdefault(query_number, set()).add(
-                f"{document_id}.txt"
-            )
+            relevant_documents.setdefault(query_number, set()).add(f"{document_id}.txt")
 
     return relevant_documents
 
 
-def main():
-    project_dir = Path(__file__).resolve().parent
-    raw_dir = project_dir / "data" / "cranfield_raw"
-    documents, errors = load_document(project_dir / "data" / "cranfield_docs")
-    queries = parse_cranfield_documents(raw_dir / "cran.qry")
-    relevant_documents = load_relevant_documents(raw_dir / "cranqrel")
-
-    if not documents or errors or not queries:
-        raise ValueError("Could not load the Cranfield documents and queries.")
-    if set(relevant_documents) != set(range(1, len(queries) + 1)):
-        raise ValueError("Cranfield queries and relevance labels do not match.")
-
-    document_frequencies = {}
-    for document_name, text in documents.items():
-        document_frequencies[document_name] = count_term_frequency(tokenize(text))
-    index = build_inverted_index(document_frequencies)
-
+def evaluate_ranking(index, queries, relevant_documents, idf_weights=None):
     total_precision = 0.0
     total_recall = 0.0
     total_reciprocal_rank = 0.0
 
     for query_number, lines in enumerate(queries.values(), start=1):
         terms = tokenize(" ".join(lines))
-        ranked = rank_documents(score_documents(index, terms))
+        ranked = rank_documents(score_documents(index, terms, idf_weights))
         names = [document_name for document_name, score in ranked]
         relevant = relevant_documents[query_number]
 
@@ -59,11 +41,41 @@ def main():
                 break
 
     query_count = len(queries)
+    return (
+        total_precision / query_count,
+        total_recall / query_count,
+        total_reciprocal_rank / query_count,
+    )
+
+
+def main():
+    project_dir = Path(__file__).resolve().parent
+    raw_dir = project_dir / "data" / "cranfield_raw"
+
+    documents, errors = load_document(project_dir / "data" / "cranfield_docs")
+    queries = parse_cranfield_documents(raw_dir / "cran.qry")
+    relevant_documents = load_relevant_documents(raw_dir / "cranqrel")
+
+    if not documents or errors or not queries:
+        raise ValueError("Could not load the Cranfield documents and queries.")
+    if set(relevant_documents) != set(range(1, len(queries) + 1)):
+        raise ValueError("Cranfield queries and relevance labels do not match.")
+
+    document_frequencies = count_collection_term_frequencies(documents)
+    index = build_inverted_index(document_frequencies)
+    idf_weights = build_idf_weights(index, len(documents))
+
     print("Documents:", len(documents))
-    print("Queries evaluated:", query_count)
-    print(f"Mean Precision@5: {total_precision / query_count:.4f}")
-    print(f"Mean Recall@10: {total_recall / query_count:.4f}")
-    print(f"MRR: {total_reciprocal_rank / query_count:.4f}")
+    print("Queries evaluated:", len(queries))
+
+    for label, weights in [("TF", None), ("TF-IDF", idf_weights)]:
+        precision, recall, mrr = evaluate_ranking(
+            index, queries, relevant_documents, weights
+        )
+        print(f"\nRanking: {label}")
+        print(f"Mean Precision@5: {precision:.4f}")
+        print(f"Mean Recall@10: {recall:.4f}")
+        print(f"MRR: {mrr:.4f}")
 
 
 if __name__ == "__main__":

@@ -24,3 +24,10 @@ def count_term_frequency(terms):
         word_count = frequency.get(term, 0)
         frequency[term] = word_count + 1
     return frequency
+
+def count_collection_term_frequencies(documents):
+    document_frequencies = {}
+    for document_name, text in documents.items():
+        terms = tokenize(text)
+        document_frequencies[document_name] = count_term_frequency(terms)
+    return document_frequencies
