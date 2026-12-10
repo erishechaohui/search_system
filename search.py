@@ -1,3 +1,4 @@
+import re
 from math import log
 
 from text_processing import count_term_frequency, tokenize
@@ -25,6 +26,29 @@ def score_documents(index, query_terms, idf_weights=None):
         for document_name, count in matches.items():
             previous_score = scores.get(document_name, 0)
             scores[document_name] = previous_score + count * weight
+
+    return scores
+
+
+def score_phrase_documents(documents, index, phrase_words):
+    """Count contiguous occurrences of the phrase in the loaded text."""
+    if not phrase_words:
+        return {}
+
+    indexed_words = tokenize(" ".join(phrase_words))
+    candidate_names = documents
+    if indexed_words:
+        rarest_word = min(indexed_words, key=lambda word: len(index.get(word, {})))
+        candidate_names = index.get(rarest_word, {})
+
+    phrase_text = r"\s+".join(re.escape(word) for word in phrase_words)
+    pattern = re.compile(rf"\b(?={phrase_text}\b)")
+
+    scores = {}
+    for document_name in candidate_names:
+        count = len(pattern.findall(documents[document_name].lower()))
+        if count > 0:
+            scores[document_name] = count
 
     return scores
 

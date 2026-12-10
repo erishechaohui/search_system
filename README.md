@@ -1,8 +1,8 @@
 # Document Search System
 
 A Python command-line search system that builds an inverted index and ranks
-English documents using term frequency (TF) or TF-IDF. It uses the Python
-standard library and was tested with Python 3.9.6.
+English documents using phrase frequency, term frequency (TF), or TF-IDF.
+It uses the Python standard library and was tested with Python 3.9.6.
 
 ## Quick Start
 
@@ -17,26 +17,35 @@ It also accepts numeric filenames without extensions, as used in
 fails.
 
 With the three sample files included in the repository, search for
-`solar energy` and request two results. In TF mode, `doc001.txt` scores 3
-and `doc002.txt` scores 1.
+`solar energy` to find that phrase once in `doc001.txt`. For a term search,
+enter `:terms solar energy` and request two results. In TF mode,
+`doc001.txt` scores 3 and `doc002.txt` scores 1.
 
 | Command | Action |
 |---|---|
 | `:help` | Show available commands |
 | `:stats` | Show collection statistics |
 | `:open <document ID>` | View the loaded text of a document |
-| `:rank` | Show the current ranking mode |
-| `:rank tf` / `:rank tf-idf` | Select the ranking method |
+| `:terms <query>` | Search for the individual query words |
+| `:rank` | Show the current ranking mode for term searches |
+| `:rank tf` / `:rank tf-idf` | Select the ranking method for term searches |
 | `:save` | Export the latest complete ranking to `search_results.csv` |
 | `:benchmark` | Compare indexed and linear search using TF |
 | `:quit` | Exit the program |
 
 ## Search and Ranking
 
-The system lowercases documents and queries, splits them into sequences of
-ASCII letters and digits, and filters them using the same English stop-word
-set. The inverted index maps each term to document IDs and their term
-frequencies. A document matches when it contains at least one query term.
+Queries with two or more words search for a phrase by default. The words
+must occur consecutively, in order, with whitespace between them. Phrase
+matching ignores case and preserves stop words. Each occurrence adds one
+point to the score. The system uses the index to select candidates when the
+phrase contains an indexed term.
+
+Single-word queries and the `:terms` command use term search. Documents and
+queries are lowercased, split into sequences of ASCII letters and digits,
+and filtered using the same English stop-word set. The inverted index
+maps terms to document IDs and their frequencies. A document matches a
+term query when it contains at least one query term.
 
 - **TF** sums the frequencies of the distinct query terms in each document.
 - **TF-IDF** multiplies each term frequency by
@@ -53,9 +62,9 @@ full ranking and preserves any existing output file.
 python3 -m unittest discover -s tests -v
 ```
 
-The 11 tests cover normalization, index entries, scoring and ties, repeated
-query terms, queries with no matches, TF-IDF weighting, file loading, and CSV
-export.
+The 14 tests cover normalization, index entries, scoring and ties, repeated
+query terms, queries with no matches, TF-IDF weighting, exact phrase
+matching, file loading, and CSV export.
 
 ## 20 Newsgroups Performance Experiment
 

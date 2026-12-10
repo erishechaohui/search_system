@@ -4,8 +4,13 @@ from time import perf_counter
 from benchmark import run_benchmark
 from document_loader import load_document
 from result_export import save_results
-from search import build_idf_weights, rank_documents, score_documents
-from text_processing import tokenize
+from search import (
+    build_idf_weights,
+    rank_documents,
+    score_documents,
+    score_phrase_documents,
+)
+from text_processing import split_words, tokenize
 
 
 def print_collection_stats(document_frequencies, index):
@@ -77,13 +82,14 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
         query = input("Enter a search query or type :help: ").strip()
 
         if query.lower() == ":help":
-            print("Type search terms to find documents.")
+            print("Type two or more words to search for an exact phrase.")
+            print(":terms <query>     Search for individual terms")
             print(":stats             Show collection statistics")
             print(":open <file name>  View a document")
             print(":save              Save the latest ranked results")
             print(":benchmark         Compare indexed and linear search using TF")
             print(":quit              Exit the program")
-            print(":rank tf|tf-idf.   Select the ranking method")
+            print(":rank tf|tf-idf    Select the term ranking method")
             continue
 
         if query.strip().lower() == ":quit":
@@ -158,39 +164,53 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
                 print(f"Results saved to: {output_path}")
             continue
 
-        if query.startswith(":"):
+        use_term_search = False
+        if command_parts and command_parts[0].lower() == ":terms":
+            if len(command_parts) == 1:
+                print("Usage: :terms <query>")
+                continue
+            query = command_parts[1]
+            use_term_search = True
+        elif query.startswith(":"):
             print("Unknown command. Type :help for a list of commands.")
             continue
 
+        phrase_words = split_words(query)
+        phrase_search = len(phrase_words) > 1 and not use_term_search
         query_terms = tokenize(query)
 
-        if not query_terms:
+        if not phrase_search and not query_terms:
             print("Please enter at least one search term.")
+            continue
+
+        search_started = perf_counter()
+        if phrase_search:
+            scores = score_phrase_documents(documents, index, phrase_words)
+            result_mode = "PHRASE"
         else:
             active_weights = idf_weights if ranking_mode == "tf-idf" else None
-            index_started = perf_counter()
             scores = score_documents(index, query_terms, active_weights)
-            ranked_documents = rank_documents(scores)
-            index_ms = (perf_counter() - index_started) * 1000
+            result_mode = ranking_mode.upper()
 
-            last_results = ranked_documents
+        ranked_documents = rank_documents(scores)
+        search_ms = (perf_counter() - search_started) * 1000
+        last_results = ranked_documents
 
-            print(f"Ranking mode:{ranking_mode.upper()}")
-            print(f"Index time: {index_ms:.3f} ms")
+        print(f"Ranking mode: {result_mode}")
+        print(f"Search time: {search_ms:.3f} ms")
 
-            if not ranked_documents:
-                print("No matching documents found.")
-            else:
-                top_k = read_top_k()
-                visible_documents = ranked_documents[:top_k]
-                print(
-                    f"showing {len(visible_documents)} of "
-                    f"{len(ranked_documents)} matching documents."
-                )
-                print("Ranked  results:")
-                for rank, result in enumerate(visible_documents, start=1):
-                    document_name, score = result
-                    score_text = (
-                        f"{score:.3f}" if ranking_mode == "tf-idf" else str(score)
-                    )
-                    print(f"{rank}. {document_name}: {score_text}")
+        if not ranked_documents:
+            print("No matching documents found.")
+            continue
+
+        top_k = read_top_k()
+        visible_documents = ranked_documents[:top_k]
+        print(
+            f"Showing {len(visible_documents)} of "
+            f"{len(ranked_documents)} matching documents."
+        )
+        print("Ranked results:")
+        for rank, result in enumerate(visible_documents, start=1):
+            document_name, score = result
+            score_text = f"{score:.3f}" if result_mode == "TF-IDF" else str(score)
+            print(f"{rank}. {document_name}: {score_text}")

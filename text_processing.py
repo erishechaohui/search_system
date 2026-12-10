@@ -13,10 +13,12 @@ STOP_WORDS = {
     "and", "or", "but",
 }
 
+def split_words(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
 def tokenize(text):
-    normalized_text = text.lower()
-    terms = re.findall(r"[a-z0-9]+", normalized_text)
-    return [term for term in terms if term not in STOP_WORDS]
+    return [word for word in split_words(text) if word not in STOP_WORDS]
 
 def count_term_frequency(terms):
     frequency = {}

@@ -6,8 +6,9 @@ from search import (
     rank_documents,
     score_documents,
     score_documents_by_scan,
+    score_phrase_documents,
 )
-from text_processing import count_collection_term_frequencies, tokenize
+from text_processing import count_collection_term_frequencies, split_words, tokenize
 
 
 class SearchTests(unittest.TestCase):
@@ -55,3 +56,35 @@ class SearchTests(unittest.TestCase):
         scores = score_documents(self.index, query_terms, weights)
 
         self.assertEqual(scores, {"a.txt": 5.0, "b.txt": 2.0, "c.txt": 1.5})
+
+    def test_phrases_match_whole_words_in_order(self):
+        documents = {
+            "matches.txt": "NEW YORK, New York City, and new\nyork city.",
+            "separated.txt": "New and York City. York New. New, York.",
+            "substrings.txt": "New Yorker. Renew York.",
+        }
+        index = build_inverted_index(count_collection_term_frequencies(documents))
+
+        two_words = score_phrase_documents(documents, index, split_words("new york"))
+        three_words = score_phrase_documents(
+            documents, index, split_words("new york city")
+        )
+
+        self.assertEqual(two_words, {"matches.txt": 3})
+        self.assertEqual(three_words, {"matches.txt": 2})
+
+    def test_phrase_keeps_stop_words(self):
+        documents = {"matches.txt": "It is time.", "separated.txt": "It often is."}
+        index = build_inverted_index(count_collection_term_frequencies(documents))
+
+        scores = score_phrase_documents(documents, index, split_words("it is"))
+
+        self.assertEqual(scores, {"matches.txt": 1})
+
+    def test_repeated_phrase_words_can_overlap(self):
+        documents = {"matches.txt": "New new new."}
+        index = build_inverted_index(count_collection_term_frequencies(documents))
+
+        scores = score_phrase_documents(documents, index, split_words("new new"))
+
+        self.assertEqual(scores, {"matches.txt": 2})
