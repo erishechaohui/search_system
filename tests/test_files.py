@@ -1,7 +1,3 @@
-# Title: File Handling Tests
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 import csv
 import unittest
 from pathlib import Path

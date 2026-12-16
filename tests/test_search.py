@@ -1,7 +1,3 @@
-# Title: Search Tests
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 import unittest
 
 from inverted_index import build_inverted_index

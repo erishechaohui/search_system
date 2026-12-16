@@ -1,7 +1,3 @@
-# Title: Document Scoring and Ranking
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 import re
 from math import log
 

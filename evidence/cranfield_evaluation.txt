@@ -1,7 +1,3 @@
-Title: Cranfield Evaluation Results
-Author: Chaohui He
-Last Modified By: Chaohui He
-
 Documents: 1400
 Queries evaluated: 225
 

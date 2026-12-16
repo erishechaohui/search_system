@@ -1,7 +1,3 @@
-# Title: Search Performance Benchmark
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 from time import perf_counter
 
 from search import rank_documents, score_documents, score_documents_by_scan

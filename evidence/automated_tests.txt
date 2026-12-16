@@ -1,7 +1,3 @@
-Title: Automated Test Results
-Author: Chaohui He
-Last Modified By: Chaohui He
-
 test_benchmark_empty_invalid_and_repeated (test_cli.CommandTests) ... ok
 test_case_numeric_and_long_queries (test_cli.CommandTests) ... ok
 test_empty_stop_words_and_unknown_commands (test_cli.CommandTests) ... ok

@@ -1,7 +1,3 @@
-# Title: Command Line Tests
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 import io
 import unittest
 from contextlib import redirect_stdout

@@ -1,7 +1,3 @@
-Title: 20 Newsgroups Search and Benchmark Results
-Author: Chaohui He
-Last Modified By: Chaohui He
-
 Enter a document folder (Enter for data/sample): ../test file/twenty+newsgroups/20_newsgroups
 Document folder: ../test file/twenty+newsgroups/20_newsgroups
 Documents loaded: 19997

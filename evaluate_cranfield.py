@@ -1,7 +1,3 @@
-# Title: Cranfield Retrieval Evaluation
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 from pathlib import Path
 
 from document_loader import load_document

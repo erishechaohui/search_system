@@ -1,7 +1,3 @@
-# Title: CSV Result Export
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 import csv
 
 

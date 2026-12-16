@@ -1,7 +1,3 @@
-# Title: Cranfield Document Preparation
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 from pathlib import Path
 
 

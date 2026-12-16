@@ -1,9 +1,3 @@
-<!--
-Title: Document Search System
-Author: Chaohui He
-Last Modified By: Chaohui He
--->
-
 # Document Search System
 
 A Python command-line search system that builds an inverted index and ranks

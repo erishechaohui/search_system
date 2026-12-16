@@ -1,7 +1,3 @@
-# Title: Document Loader
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 from html_text import read_html_text
 
 

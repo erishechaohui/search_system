@@ -1,7 +1,3 @@
-# Title: HTML Text Extraction
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 from html.parser import HTMLParser
 
 

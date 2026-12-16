@@ -1,7 +1,3 @@
-# Title: Search Commands and Input Handling
-# Author: Chaohui He
-# Last Modified By: Chaohui He
-
 from pathlib import Path
 from time import perf_counter
 
