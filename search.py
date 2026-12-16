@@ -1,3 +1,7 @@
+# Title: Document Scoring and Ranking
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 import re
 from math import log
 
@@ -41,11 +45,18 @@ def score_phrase_documents(documents, index, phrase_words):
         rarest_word = min(indexed_words, key=lambda word: len(index.get(word, {})))
         candidate_names = index.get(rarest_word, {})
 
+    if not candidate_names:
+        return {}
+
     phrase_text = r"\s+".join(re.escape(word) for word in phrase_words)
+    # Look ahead without consuming words so repeated phrases can overlap.
     pattern = re.compile(rf"\b(?={phrase_text}\b)")
 
     scores = {}
     for document_name in candidate_names:
+        # Skip documents that lack any required indexed word.
+        if any(document_name not in index[word] for word in indexed_words):
+            continue
         count = len(pattern.findall(documents[document_name].lower()))
         if count > 0:
             scores[document_name] = count

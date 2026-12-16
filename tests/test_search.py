@@ -1,3 +1,7 @@
+# Title: Search Tests
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 import unittest
 
 from inverted_index import build_inverted_index
@@ -88,3 +92,17 @@ class SearchTests(unittest.TestCase):
         scores = score_phrase_documents(documents, index, split_words("new new"))
 
         self.assertEqual(scores, {"matches.txt": 2})
+
+    def test_phrase_separators_and_boundaries(self):
+        documents = {"a": "New-York. New,York. NewYork. New  \tYork! New and York."}
+        index = build_inverted_index(count_collection_term_frequencies(documents))
+        self.assertEqual(
+            score_phrase_documents(documents, index, ["new", "york"]), {"a": 1}
+        )
+        self.assertEqual(score_phrase_documents(documents, index, ["york", "new"]), {})
+
+    def test_unknown_and_long_phrases(self):
+        for words in ([], ["wind", "absent"], ["unknown"] * 10000):
+            self.assertEqual(
+                score_phrase_documents(self.documents, self.index, words), {}
+            )

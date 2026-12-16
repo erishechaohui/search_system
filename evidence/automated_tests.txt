@@ -1,0 +1,40 @@
+Title: Automated Test Results
+Author: Chaohui He
+Last Modified By: Chaohui He
+
+test_benchmark_empty_invalid_and_repeated (test_cli.CommandTests) ... ok
+test_case_numeric_and_long_queries (test_cli.CommandTests) ... ok
+test_empty_stop_words_and_unknown_commands (test_cli.CommandTests) ... ok
+test_export_all_even_when_display_limited (test_cli.CommandTests) ... ok
+test_invalid_and_empty_folders_retry (test_cli.CommandTests) ... ok
+test_invalid_benchmark_returns_to_search (test_cli.CommandTests) ... ok
+test_invalid_top_k_then_default (test_cli.CommandTests) ... ok
+test_no_matches_clear_saved_ranking (test_cli.CommandTests) ... ok
+test_path_formats (test_cli.CommandTests) ... ok
+test_phrase_and_term_modes (test_cli.CommandTests) ... ok
+test_phrase_independent_of_term_ranking (test_cli.CommandTests) ... ok
+test_stats_and_open (test_cli.CommandTests) ... ok
+test_bad_html_does_not_stop_loading (test_files.FileTests) ... ok
+test_csv_contains_expected_rows (test_files.FileTests) ... ok
+test_csv_does_not_overwrite_existing_file (test_files.FileTests) ... ok
+test_empty_document_is_loaded_and_invalid_utf8_is_skipped (test_files.FileTests) ... ok
+test_numeric_html_and_hidden_files (test_files.FileTests) ... ok
+test_read_permission_error_is_reported (test_files.FileTests) ... ok
+test_same_filename_in_different_folders (test_files.FileTests) ... ok
+test_idf_gives_more_weight_to_rarer_terms (test_search.SearchTests) ... ok
+test_index_stores_document_term_frequencies (test_search.SearchTests) ... ok
+test_indexed_scores_match_linear_scan (test_search.SearchTests) ... ok
+test_multi_term_search_ranks_scores_and_ties (test_search.SearchTests) ... ok
+test_phrase_keeps_stop_words (test_search.SearchTests) ... ok
+test_phrase_separators_and_boundaries (test_search.SearchTests) ... ok
+test_phrases_match_whole_words_in_order (test_search.SearchTests) ... ok
+test_repeated_phrase_words_can_overlap (test_search.SearchTests) ... ok
+test_tfidf_scores_ignore_repeated_query_terms (test_search.SearchTests) ... ok
+test_tokenize_removes_stop_words_and_punctuation (test_search.SearchTests) ... ok
+test_unknown_and_long_phrases (test_search.SearchTests) ... ok
+test_unknown_term_returns_no_results (test_search.SearchTests) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 0.039s
+
+OK

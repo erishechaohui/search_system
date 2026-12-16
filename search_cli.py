@@ -1,3 +1,7 @@
+# Title: Search Commands and Input Handling
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 from pathlib import Path
 from time import perf_counter
 
@@ -13,19 +17,23 @@ from search import (
 from text_processing import split_words, tokenize
 
 
-def print_collection_stats(document_frequencies, index):
-    document_count = len(document_frequencies)
-    total_terms = 0
+def input_path(project_dir, value):
+    """Accept pasted paths, including Finder paths with escaped spaces."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        value = value[1:-1]
+    if not value or "\x00" in value:
+        raise ValueError("Please enter a valid path.")
+    return project_dir / Path(value.replace(r"\ ", " ")).expanduser()
 
-    for frequencies in document_frequencies.values():
-        total_terms += sum(frequencies.values())
 
+def print_collection_stats(document_count, total_terms, index):
     average_terms = 0.0
     if document_count > 0:
         average_terms = total_terms / document_count
 
     print("Collection statistics:")
-    print("Document:", document_count)
+    print("Documents:", document_count)
     print("Total terms:", total_terms)
     print("Unique indexed terms:", len(index))
     print(f"Average terms per document: {average_terms:.2f}")
@@ -33,9 +41,9 @@ def print_collection_stats(document_frequencies, index):
 
 def read_top_k():
     while True:
-        raw_value = input("How many results would you like to see?")
+        raw_value = input("How many results would you like to see? (Enter for 5): ")
         try:
-            top_k = int(raw_value)
+            top_k = int(raw_value.strip() or "5")
         except ValueError:
             print("Please enter a whole number.")
         else:
@@ -46,32 +54,38 @@ def read_top_k():
 
 def load_collection(project_dir):
 
+    default = "data/20_newsgroups"
+    if not (project_dir / default).is_dir():
+        default = "data/sample"
+    if not (project_dir / default).is_dir():
+        default = ""
+
     while True:
-        folder_input = input(
-            "Enter a document folder (press Enter for data/sample): "
-        ).strip()
+        prompt = "Enter a document folder"
+        if default:
+            prompt += f" (Enter for {default})"
+        folder_input = input(prompt + ": ").strip()
+        folder_input = folder_input or default
         try:
-            document_dir = (
-                project_dir / Path(folder_input or "data/sample").expanduser()
-            )
+            document_dir = input_path(project_dir, folder_input)
             load_started = perf_counter()
             documents, read_errors = load_document(document_dir)
-        except (OSError, RuntimeError) as error:
+        except (OSError, RuntimeError, ValueError) as error:
             print(f"Could not load documents: {error}")
-        else:
-            load_ms = (perf_counter() - load_started) * 1000
-            break
+            continue
 
-    print(f"Document folder: {document_dir}")
-    print("Documents loaded:", len(documents))
-    for file_name, message in read_errors.items():
-        print(f"Skipped {file_name}: {message}")
-    if not documents and not read_errors:
-        print("No .txt documents found in the folder.")
-    return documents, load_ms
+        load_ms = (perf_counter() - load_started) * 1000
+        for file_name, message in read_errors.items():
+            print(f"Skipped {file_name}: {message}")
+        if not documents:
+            print("No readable documents found. Please choose another folder.")
+            continue
+        print(f"Document folder: {document_dir}")
+        print("Documents loaded:", len(documents))
+        return documents, load_ms
 
 
-def run_search_loop(project_dir, documents, document_frequencies, index):
+def run_search_loop(project_dir, documents, total_terms, index):
 
     last_results = []
 
@@ -79,9 +93,10 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
     idf_weights = None
 
     while True:
-        query = input("Enter a search query or type :help: ").strip()
+        query = input("\nSearch (:help for commands) > ").strip()
+        command = query.lower()
 
-        if query.lower() == ":help":
+        if command == ":help":
             print("Type two or more words to search for an exact phrase.")
             print(":terms <query>     Search for individual terms")
             print(":stats             Show collection statistics")
@@ -92,30 +107,23 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
             print(":rank tf|tf-idf    Select the term ranking method")
             continue
 
-        if query.strip().lower() == ":quit":
+        if command == ":quit":
             print("Goodbye!")
             break
 
-        if query.strip().lower() == ":stats":
-            print_collection_stats(document_frequencies, index)
+        if command == ":stats":
+            print_collection_stats(len(documents), total_terms, index)
             continue
 
-        if query.strip().lower() == ":benchmark":
-            if documents:
-                query_file = input(
-                    "Query file (press Enter for data/benchmark_queries.txt):"
-                ).strip()
-                try:
-                    query_path = (
-                        project_dir
-                        / Path(query_file or "data/benchmark_queries.txt").expanduser()
-                    )
-                except RuntimeError as error:
-                    print(f"Invalid benchamrk query path: {error}")
-                else:
-                    run_benchmark(documents, index, query_path)
+        if command == ":benchmark":
+            default = "data/newsgroups_queries.txt"
+            query_file = input(f"Query file (Enter for {default}): ").strip()
+            try:
+                query_path = input_path(project_dir, query_file or default)
+            except (RuntimeError, ValueError, OSError) as error:
+                print(f"Invalid benchmark query path: {error}")
             else:
-                print("Load at least one document before running the benchmark.")
+                run_benchmark(documents, index, query_path)
             continue
 
         command_parts = query.split(maxsplit=1)
@@ -149,7 +157,7 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
                 print(f"Document not found: {document_name}")
             continue
 
-        if query.strip().lower() == ":save":
+        if command == ":save":
             if not last_results:
                 print("No results to save.")
                 continue
@@ -177,7 +185,7 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
 
         phrase_words = split_words(query)
         phrase_search = len(phrase_words) > 1 and not use_term_search
-        query_terms = tokenize(query)
+        query_terms = [] if phrase_search else tokenize(query)
 
         if not phrase_search and not query_terms:
             print("Please enter at least one search term.")
@@ -196,6 +204,7 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
         search_ms = (perf_counter() - search_started) * 1000
         last_results = ranked_documents
 
+        print(f"Query: {query}")
         print(f"Ranking mode: {result_mode}")
         print(f"Search time: {search_ms:.3f} ms")
 
@@ -209,7 +218,7 @@ def run_search_loop(project_dir, documents, document_frequencies, index):
             f"Showing {len(visible_documents)} of "
             f"{len(ranked_documents)} matching documents."
         )
-        print("Ranked results:")
+        print("Ranked results (document ID and score):")
         for rank, result in enumerate(visible_documents, start=1):
             document_name, score = result
             score_text = f"{score:.3f}" if result_mode == "TF-IDF" else str(score)

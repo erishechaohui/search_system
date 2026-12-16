@@ -1,7 +1,12 @@
+# Title: File Handling Tests
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 import csv
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
+from unittest.mock import patch
 
 from document_loader import load_document
 from result_export import save_results
@@ -60,3 +65,32 @@ class FileTests(unittest.TestCase):
                 save_results(output_path, [("energy.txt", 1)])
 
             self.assertEqual(output_path.read_bytes(), original_data)
+
+    def test_numeric_html_and_hidden_files(self):
+        with TemporaryDirectory() as temp_dir:
+            folder = Path(temp_dir)
+            (folder / "123").write_bytes(b"caf\xe9")
+            (folder / "a.HTML").write_text("<p>New</p><script>skip</script>York")
+            (folder / ".hidden").mkdir()
+            (folder / ".hidden" / "private.txt").write_text("ignored")
+            (folder / "other.pdf").write_bytes(b"unsupported")
+            documents, errors = load_document(folder)
+        self.assertEqual(documents, {"123": "café", "a.HTML": "New York"})
+        self.assertIn("other.pdf", errors)
+
+    def test_bad_html_does_not_stop_loading(self):
+        with TemporaryDirectory() as temp_dir:
+            folder = Path(temp_dir)
+            (folder / "bad.html").write_text("<![bad[]]>")
+            (folder / "valid.txt").write_text("text")
+            documents, _ = load_document(folder)
+        self.assertEqual(documents["valid.txt"], "text")
+
+    def test_read_permission_error_is_reported(self):
+        with TemporaryDirectory() as temp_dir:
+            folder = Path(temp_dir)
+            (folder / "restricted.txt").touch()
+            with patch.object(Path, "read_text", side_effect=PermissionError("denied")):
+                documents, errors = load_document(folder)
+        self.assertEqual(documents, {})
+        self.assertIn("denied", errors["restricted.txt"])

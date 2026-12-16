@@ -1,0 +1,84 @@
+Title: 20 Newsgroups Search and Benchmark Results
+Author: Chaohui He
+Last Modified By: Chaohui He
+
+Enter a document folder (Enter for data/sample): ../test file/twenty+newsgroups/20_newsgroups
+Document folder: ../test file/twenty+newsgroups/20_newsgroups
+Documents loaded: 19997
+Document load time: 3058.242 ms
+Index build time: 1041.654 ms
+Total preparation time: 6060.107 ms
+Indexed terms: 203893
+Multiple words search for a phrase. Use :terms for individual words.
+
+Search (:help for commands) > :stats
+Collection statistics:
+Documents: 19997
+Total terms: 5967815
+Unique indexed terms: 203893
+Average terms per document: 298.44
+
+Search (:help for commands) > new york
+Query: new york
+Ranking mode: PHRASE
+Search time: 54.678 ms
+How many results would you like to see? (Enter for 5): 3
+Showing 3 of 559 matching documents.
+Ranked results (document ID and score):
+1. rec.sport.hockey/53468: 17
+2. sci.space/60940: 13
+3. talk.politics.mideast/76466: 11
+
+Search (:help for commands) > New York City
+Query: New York City
+Ranking mode: PHRASE
+Search time: 21.371 ms
+How many results would you like to see? (Enter for 5): 3
+Showing 3 of 47 matching documents.
+Ranked results (document ID and score):
+1. talk.politics.guns/53296: 3
+2. talk.politics.guns/54203: 3
+3. sci.med/59243: 2
+
+Search (:help for commands) > :terms new york
+Query: new york
+Ranking mode: TF
+Search time: 1.569 ms
+How many results would you like to see? (Enter for 5): 3
+Showing 3 of 3921 matching documents.
+Ranked results (document ID and score):
+1. rec.sport.hockey/53468: 80
+2. talk.politics.misc/176936: 44
+3. sci.med/59126: 30
+
+Search (:help for commands) > :rank tf-idf
+Ranking mode: TF-IDF
+
+Search (:help for commands) > :terms space shuttle
+Query: space shuttle
+Ranking mode: TF-IDF
+Search time: 0.785 ms
+How many results would you like to see? (Enter for 5): 3
+Showing 3 of 1576 matching documents.
+Ranked results (document ID and score):
+1. sci.space/59872: 280.011
+2. sci.space/59849: 273.602
+3. sci.space/61207: 273.602
+
+Search (:help for commands) > qzxqnotfound2026
+Query: qzxqnotfound2026
+Ranking mode: TF-IDF
+Search time: 0.005 ms
+No matching documents found.
+
+Search (:help for commands) > :benchmark
+Query file (Enter for data/newsgroups_queries.txt): data/newsgroups_queries.txt
+Benchmark: TF term search (including ranking)
+Queries: baseball, space shuttle, c programming, windows graphics, qzxqnotfound2026
+Rankings match for all queries.
+Queries per method: 15
+Average index query time: 0.714 ms
+Average linear scan query time: 1814.117 ms
+
+Search (:help for commands) > :quit
+Goodbye!

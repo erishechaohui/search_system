@@ -1,3 +1,7 @@
+# Title: Search Performance Benchmark
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 from time import perf_counter
 
 from search import rank_documents, score_documents, score_documents_by_scan
@@ -40,6 +44,8 @@ def run_benchmark(documents, index, query_path):
             print("Benchmark stopped. Rankings differ for:", query_terms)
             return
 
+    print("Benchmark: TF term search (including ranking)")
+    print("Queries:", ", ".join(" ".join(terms) for terms in prepared_queries))
     repeats = 3
     index_ms = average_query_ms(score_documents, index, prepared_queries, repeats)
     scan_ms = average_query_ms(

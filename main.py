@@ -1,3 +1,7 @@
+# Title: Document Search System
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 from pathlib import Path
 from time import perf_counter
 
@@ -17,13 +21,18 @@ if __name__ == "__main__":
         index_ready = perf_counter()
 
         build_ms = (index_ready - build_started) * 1000
-        preparation_ms = load_ms + (index_ready - processing_started) * 1000
+        total_terms = sum(
+            sum(counts.values()) for counts in document_frequencies.values()
+        )
+        del document_frequencies  # The index now holds the counts needed for searches.
+        preparation_ms = load_ms + (perf_counter() - processing_started) * 1000
 
         print(f"Document load time: {load_ms:.3f} ms")
         print(f"Index build time: {build_ms:.3f} ms")
         print(f"Total preparation time: {preparation_ms:.3f} ms")
-        print("Inverted index:", len(index))
+        print("Indexed terms:", len(index))
+        print("Multiple words search for a phrase. Use :terms for individual words.")
 
-        run_search_loop(project_dir, documents, document_frequencies, index)
+        run_search_loop(project_dir, documents, total_terms, index)
     except (EOFError, KeyboardInterrupt):
         print("\nGoodbye!")

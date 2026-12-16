@@ -1,3 +1,7 @@
+# Title: Document Loader
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 from html_text import read_html_text
 
 
@@ -8,6 +12,7 @@ def read_numbered_text(document_path):
     except UnicodeDecodeError:
         return data.decode("latin-1")
 
+
 def load_document(folder):
     if not folder.exists():
         raise FileNotFoundError(f"Path does not exist: {folder}")
@@ -17,9 +22,17 @@ def load_document(folder):
     read_error = {}
 
     for document_path in sorted(folder.rglob("*")):
-        if not document_path.is_file() or document_path.name.startswith("."):
+        relative_path = document_path.relative_to(folder)
+        if any(part.startswith(".") for part in relative_path.parts):
             continue
-        document_id = document_path.relative_to(folder).as_posix()
+        document_id = relative_path.as_posix()
+
+        try:
+            if document_path.is_symlink() or not document_path.is_file():
+                continue
+        except OSError as error:
+            read_error[document_id] = str(error)
+            continue
 
         suffix = document_path.suffix.lower()
         is_txt = suffix == ".txt"
@@ -37,7 +50,7 @@ def load_document(folder):
                 text = read_html_text(document_path)
             else:
                 text = document_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as error:
+        except (OSError, ValueError) as error:
             read_error[document_id] = str(error)
         else:
             documents[document_id] = text

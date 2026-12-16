@@ -2,3 +2,10 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+# Local datasets and generated results
+/data/sample/
+/data/sample2/
+/data/20_newsgroups/
+/data/cranfield_raw/
+/data/cranfield_docs/
+/search_results.csv

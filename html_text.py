@@ -1,8 +1,12 @@
+# Title: HTML Text Extraction
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 from html.parser import HTMLParser
 
 
 class HTMLTextParser(HTMLParser):
-    ignored_tags = {"script", "style", "template", "noscript"}
+    ignored_tags = ("script", "style", "template", "noscript")
 
     def __init__(self):
         super().__init__()
@@ -25,6 +29,10 @@ class HTMLTextParser(HTMLParser):
 def read_html_text(document_path):
     parser = HTMLTextParser()
     html = document_path.read_text(encoding="utf-8")
-    parser.feed(html)
-    parser.close()
+    try:
+        parser.feed(html)
+        parser.close()
+    except (NotImplementedError, AssertionError) as error:
+        # HTMLParser rejects malformed declarations differently across Python versions.
+        raise ValueError("Invalid HTML declaration") from error
     return " ".join(parser.parts)

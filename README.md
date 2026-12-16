@@ -1,3 +1,9 @@
+<!--
+Title: Document Search System
+Author: Chaohui He
+Last Modified By: Chaohui He
+-->
+
 # Document Search System
 
 A Python command-line search system that builds an inverted index and ranks
@@ -9,17 +15,22 @@ It uses the Python standard library and was tested with Python 3.9.6.
 From the project directory, run `python3 main.py`. If you created a virtual
 environment at `.venv` on macOS, you can use `./.venv/bin/python main.py`.
 
-Press Enter at the folder prompt to use `data/sample`, or enter the path to
-another document folder. The loader searches subfolders and uses relative
-paths as document IDs. It supports UTF-8 `.txt`, `.html`, and `.htm` files.
-It also accepts numeric filenames without extensions, as used in
-20 Newsgroups, and falls back to Latin-1 for those files when UTF-8 decoding
-fails.
+1. Extract the instructor's 20 Newsgroups archive, including the inner
+   `20_newsgroups.tar.gz` if present. The same collection is available from
+   [UCI](https://archive.ics.uci.edu/dataset/113/twenty+newsgroups).
+2. At the folder prompt, paste the path of the extracted `20_newsgroups`
+   directory or any folder of English documents. Relative paths are resolved
+   from the project directory. Quoted paths and spaces are supported.
+   Enter selects `data/20_newsgroups` or, if present instead, `data/sample`.
+   Datasets are local and are not bundled with the repository.
+3. Type `new york`, then press Enter to see the top five results. Compare with
+   `:terms new york` to search for either word. Use `:quit` to exit.
 
-With the three sample files included in the repository, search for
-`solar energy` to find that phrase once in `doc001.txt`. For a term search,
-enter `:terms solar energy` and request two results. In TF mode,
-`doc001.txt` scores 3 and `doc002.txt` scores 1.
+The loader reads subfolders and uses relative paths as document IDs. It
+skips hidden paths and symbolic links. It accepts UTF-8 text, HTML
+(`.txt`, `.html`, `.htm`) and numeric filenames without extensions.
+Numeric files fall back to Latin-1 if UTF-8 decoding fails. An empty or
+unreadable folder prompts for another path.
 
 | Command | Action |
 |---|---|
@@ -39,7 +50,14 @@ Queries with two or more words search for a phrase by default. The words
 must occur consecutively, in order, with whitespace between them. Phrase
 matching ignores case and preserves stop words. Each occurrence adds one
 point to the score. The system uses the index to select candidates when the
-phrase contains an indexed term.
+phrase contains an indexed term. It starts with the rarest indexed word and
+checks that the other indexed words are present before examining the text.
+Phrases with only stop words require scanning the entire collection.
+
+Query punctuation separates words. In a document, spaces, tabs and line
+breaks can connect phrase words, but punctuation and intervening words
+cannot. For example, `New York City` matches `new york`, while `New-York`
+and `New and York` do not. Overlapping occurrences count separately.
 
 Single-word queries and the `:terms` command use term search. Documents and
 queries are lowercased, split into sequences of ASCII letters and digits,
@@ -62,9 +80,11 @@ full ranking and preserves any existing output file.
 python3 -m unittest discover -s tests -v
 ```
 
-The 14 tests cover normalization, index entries, scoring and ties, repeated
+The 31 tests cover normalization, index entries, scoring and ties, repeated
 query terms, queries with no matches, TF-IDF weighting, exact phrase
-matching, file loading, and CSV export.
+matching, file loading, CLI validation, benchmark input and CSV export.
+See [test output](evidence/automated_tests.txt). Tests use temporary fixtures
+and do not require the full datasets.
 
 ## 20 Newsgroups Performance Experiment
 
@@ -73,20 +93,31 @@ the instructor. Enter `:benchmark`, then `data/newsgroups_queries.txt`.
 
 The run loaded 19,997 documents and indexed 203,893 distinct terms. Each
 method ran five queries three times. Both methods returned identical rankings
-for all five queries.
+for all five queries. The benchmark uses TF term queries regardless of the
+interactive ranking mode. Phrase timings are separate.
+
+[Full run and sample output](evidence/20_newsgroups_run.txt)
+
+| Input | Matching documents | Highest score |
+|---|---:|---:|
+| `new york` | 559 | 17 |
+| `new york city` | 47 | 3 |
+| `:terms new york` | 3,921 | 80 |
 
 | Measurement | Time (ms) |
 |---|---:|
-| Document load | 2629.515 |
-| Index construction from prepared term frequencies | 900.954 |
-| Total preparation including loading, tokenization, counting, and indexing | 5393.036 |
-| Mean indexed query | 0.698 |
-| Mean linear-scan query | 1805.202 |
+| Document load | 3058.242 |
+| Index construction from prepared term frequencies | 1041.654 |
+| Total preparation including loading, tokenization, counting, and indexing | 6060.107 |
+| Mean indexed query | 0.714 |
+| Mean linear-scan query | 1814.117 |
 
 Measurements were taken with Python 3.9.6 on an Apple M1 Pro. Query timings
 use prepared query terms and include scoring and ranking. The linear scan
 tokenizes the loaded document text for each query. The inverted index reuses
-term frequencies computed during preparation.
+term frequencies computed during preparation. Preparation includes counting
+terms for statistics and releasing the per-document frequency dictionaries.
+Times vary across runs and machines.
 
 ## Cranfield Retrieval Quality Evaluation
 
@@ -102,6 +133,10 @@ python3 evaluate_cranfield.py
 
 If `data/cranfield_docs/` has already been prepared, run the evaluation
 command directly.
+
+Preparation extracts the .W sections and checks existing files before reuse.
+Two records have empty .W sections. They remain in the collection.
+[Evaluation output](evidence/cranfield_evaluation.txt)
 
 The experiment used 1,400 documents and 225 queries. Relevance grades 1–4
 were treated as relevant.

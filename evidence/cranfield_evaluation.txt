@@ -1,0 +1,16 @@
+Title: Cranfield Evaluation Results
+Author: Chaohui He
+Last Modified By: Chaohui He
+
+Documents: 1400
+Queries evaluated: 225
+
+Ranking: TF
+Mean Precision@5: 0.1689
+Mean Recall@10: 0.2123
+MRR: 0.3624
+
+Ranking: TF-IDF
+Mean Precision@5: 0.2018
+Mean Recall@10: 0.2639
+MRR: 0.4279

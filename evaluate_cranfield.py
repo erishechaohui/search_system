@@ -1,3 +1,7 @@
+# Title: Cranfield Retrieval Evaluation
+# Author: Chaohui He
+# Last Modified By: Chaohui He
+
 from pathlib import Path
 
 from document_loader import load_document
@@ -26,6 +30,7 @@ def evaluate_ranking(index, queries, relevant_documents, idf_weights=None):
     total_recall = 0.0
     total_reciprocal_rank = 0.0
 
+    # Relevance labels use query order, not the non-consecutive .I identifiers.
     for query_number, lines in enumerate(queries.values(), start=1):
         terms = tokenize(" ".join(lines))
         ranked = rank_documents(score_documents(index, terms, idf_weights))
@@ -56,8 +61,12 @@ def main():
     queries = parse_cranfield_documents(raw_dir / "cran.qry")
     relevant_documents = load_relevant_documents(raw_dir / "cranqrel")
 
-    if not documents or errors or not queries:
-        raise ValueError("Could not load the Cranfield documents and queries.")
+    if (
+        errors
+        or len(queries) != 225
+        or set(documents) != {f"{i}.txt" for i in range(1, 1401)}
+    ):
+        raise ValueError("Expected 1,400 Cranfield documents and 225 queries.")
     if set(relevant_documents) != set(range(1, len(queries) + 1)):
         raise ValueError("Cranfield queries and relevance labels do not match.")
 
@@ -79,4 +88,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Cranfield data error: {error}") from error
